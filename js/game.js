@@ -2,6 +2,9 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const world=$("world"),ctx=world.getContext("2d"),ascii=$("ascii"),ac=ascii.getContext("2d");
+// Evita IndexSizeError: Canvas exige raios de elipse não negativos.
+const nativeEllipse=ctx.ellipse.bind(ctx);
+ctx.ellipse=(x,y,rx,ry,rotation,startAngle,endAngle,counterclockwise)=>nativeEllipse(x,y,Math.abs(rx),Math.abs(ry),rotation,startAngle,endAngle,counterclockwise);
 const mini=$("minimap"),mc=mini.getContext("2d");
 let W=innerWidth,H=innerHeight,dpr=1,quality="medium",asciiOn=true,scanOn=true,running=false,paused=false,last=0,elapsed=0;
 const player={x:0,z:5,hp:100,energy:100,attack:0,dash:0,invul:0};
