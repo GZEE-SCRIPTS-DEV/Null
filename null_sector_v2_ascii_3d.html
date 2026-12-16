@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NULL//SECTOR — ASCII Dungeon</title>
+<style>
+:root{--red:#bd493d;--ember:#d49a68;--ice:#a8c0b9}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030405;color:#d8d5cb;font-family:ui-monospace,Consolas,monospace;touch-action:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#three{display:none}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.16;background:repeating-linear-gradient(0deg,transparent 0 2px,#d8d8d8 3px,transparent 4px 5px);mix-blend-mode:screen}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 25%,#0009 72%,#000 120%)}
+header{position:absolute;top:18px;left:22px;pointer-events:none;text-shadow:0 2px 8px #000}
+.logo{font-size:16px;letter-spacing:5px;color:#e1a080;font-weight:bold}.sub{font-size:9px;letter-spacing:2px;color:#a7a59c;margin-top:5px}
+#quest{position:absolute;top:20px;right:22px;text-align:right;font-size:10px;line-height:1.8;letter-spacing:1px;color:#c8c4b8;text-shadow:0 2px 8px #000}
+#quest b{color:#d98a69;font-weight:normal}
+#status{position:absolute;left:22px;bottom:20px;width:190px;font-size:9px;letter-spacing:2px;text-shadow:0 2px 8px #000}
+.track{height:5px;background:#242323;margin:5px 0 9px;border:1px solid #7772}.fill{height:100%;width:100%;background:linear-gradient(90deg,#8b2929,#d58b67);box-shadow:0 0 9px #a43c35}
+#mana{background:linear-gradient(90deg,#586b69,#b4bca4)}
+#prompt{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:3px;color:#dca27c;text-shadow:0 0 12px #c65c43;opacity:0;transition:opacity .5s;white-space:nowrap}
+#mini{position:absolute;right:20px;bottom:20px;width:88px;height:88px;border:1px solid #9a6a5266;background:#05070899}
+#mobile{display:none;position:absolute;inset:0;pointer-events:none}
+#joy{position:absolute;left:22px;bottom:28px;width:122px;height:122px;border:1px solid #b77b6277;border-radius:50%;background:#11171688;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#a95d4c55;border:1px solid #d18b6b}
+.action{position:absolute;right:24px;bottom:38px;width:68px;height:68px;border:1px solid #d18b6b;border-radius:50%;background:#251310cc;color:#e8b08c;font:11px monospace;pointer-events:auto}
+#dash{right:104px;bottom:20px;width:48px;height:48px;font-size:9px}
+#help{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:1px;color:#aaa49a;text-shadow:0 2px 6px #000;white-space:nowrap}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#030405;color:#c58c70;letter-spacing:4px;font-size:12px;z-index:5}
+@media(max-width:700px){#mobile{display:block}#help{display:none}#status{bottom:165px}#mini{bottom:170px;width:70px;height:70px}header{top:12px;left:14px}.logo{font-size:13px}#quest{right:14px;top:12px;font-size:8px}}
+</style>
+</head>
+<body>
+<canvas id="three"></canvas><canvas id="view"></canvas>
+<div id="grain"></div><div id="vignette"></div>
+<header><div class="logo">NULL//SECTOR</div><div class="sub">ARCHIVE 09 &nbsp;·&nbsp; THE HOLLOW GARDEN</div></header>
+<div id="quest">DEPTH 01 — DUNGEON ENTRANCE<br><b>OBJECTIVE //</b> FIND THE SIGNAL</div>
+<div id="prompt"></div>
+<div id="status">INTEGRITY <span id="hpv">100</span><div class="track"><div class="fill" id="hp"></div></div>CORE ENERGY <span id="mpv">100</span><div class="track"><div class="fill" id="mana"></div></div>DATA FRAGMENTS <span id="frag">0 / 5</span></div>
+<canvas id="mini" width="176" height="176"></canvas>
+<div id="help">WASD / SETAS — MOVER &nbsp; · &nbsp; ESPAÇO — ATAQUE &nbsp; · &nbsp; SHIFT — ESQUIVA</div>
+<div id="mobile"><div id="joy"><div id="nub"></div></div><button class="action" id="hit">ATK</button><button class="action" id="dash">DASH</button></div>
+<div id="loading">GENERATING THE HOLLOW GARDEN...</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const out=document.querySelector('#view'),ctx=out.getContext('2d',{alpha:false}),glCanvas=document.querySelector('#three');
+const renderer=new THREE.WebGLRenderer({canvas:glCanvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050708);scene.fog=new THREE.FogExp2(0x080b0c,.027);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,180);camera.position.set(0,12,17);
+scene.add(new THREE.HemisphereLight(0x9aa69b,0x171012,1.25));
+const moon=new THREE.DirectionalLight(0xb4c2b9,2.0);moon.position.set(-8,16,6);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+const ember=new THREE.PointLight(0xd66a3f,45,16,2);ember.position.set(0,3,-10);scene.add(ember);
+const red=new THREE.PointLight(0x8f252d,24,13,2);red.position.set(9,4,-2);scene.add(red);
+const mat=(color,roughness=1,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const groundMat=mat(0x171c18),stone=mat(0x252b29),darkStone=mat(0x101619),moss=mat(0x28372c),bone=mat(0x8c9287),rust=mat(0x67352e,.8,.35);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),groundMat);floor.rotation.x=-Math.PI/2;floor.position.y=-.15;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(100,70,0x37423c,0x202a27);grid.position.y=-.13;grid.material.transparent=true;grid.material.opacity=.15;scene.add(grid);
+function box(x,y,z,sx,sy,sz,material,rot=0){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function rock(x,z,s=1){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,1),Math.random()>.5?stone:moss);m.position.set(x,s*.42,z);m.scale.set(1.3,.8,1);m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+function pillar(x,z,h=5){box(x,h/2,z,1.25,h,1.25,stone);box(x,h+.12,z,1.8,.35,1.8,bone);box(x,.25,z,1.65,.5,1.65,darkStone)}
+// Dungeon entrance: monumental arch and stairs
+for(let side of [-1,1]){box(side*4.4,4,-12,1.6,8,1.8,stone);box(side*4.4,8.1,-12,2.2,.65,2.2,bone);for(let j=0;j<4;j++)box(side*4.4,1.1+j*.35,-13.2-j*.55,1.8,.3,1.5,side===-1?moss:darkStone)}
+box(0,8,-12,9,.8,2,stone);box(0,8.5,-12,9.5,.25,2.3,bone);
+for(let i=0;i<8;i++){box(0,.18+i*.18,-5.5-i*.78,8-i*.45,.35,1.1,stone)}
+// ruins scattered around the clearing
+for(let i=0;i<18;i++){let x=(Math.random()-.5)*42,z=(Math.random()-.5)*42;if(Math.abs(x)<6&&z<2&&z>-18)continue;if(i%3===0)pillar(x,z,2+Math.random()*5);else{rock(x,z,.8+Math.random()*1.7);if(i%4===0)box(x,1.4,z,2.5,2.8,.7,darkStone,Math.random())}}
+ // broken gothic trees / twisted trunks
+for(let i=0;i<24;i++){let x=(Math.random()-.5)*48,z=-4-Math.random()*35;if(Math.abs(x)<7&&z>-20)continue;let h=3+Math.random()*5;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.38,h,5),mat(0x202622));trunk.position.set(x,h/2,z);trunk.rotation.z=(Math.random()-.5)*.35;trunk.castShadow=true;scene.add(trunk);for(let b=0;b<3;b++){let branch=new THREE.Mesh(new THREE.CylinderGeometry(.035,.13,2.4,4),mat(0x252b28));branch.position.set(x+(Math.random()-.5)*1.4,h*.65-b*.5,z);branch.rotation.z=(Math.random()-.5)*1.6;branch.rotation.x=.6;scene.add(branch)}}
+// grass tufts and glowing spores
+const grassMat=[mat(0x29382d),mat(0x3a4534),mat(0x1e2b28)];
+for(let i=0;i<950;i++){let x=(Math.random()-.5)*54,z=(Math.random()-.5)*54;if(Math.abs(x)<5&&z<1&&z>-18)continue;let h=.12+Math.random()*.5;let blade=new THREE.Mesh(new THREE.ConeGeometry(.035,h,3),grassMat[i%3]);blade.position.set(x,h/2-.08,z);blade.rotation.z=(Math.random()-.5)*.45;scene.add(blade)}
+for(let i=0;i<55;i++){let x=(Math.random()-.5)*45,z=(Math.random()-.5)*40;let p=new THREE.Mesh(new THREE.SphereGeometry(.035,5,5),mat(0xc48d60,0.4));p.position.set(x,.25+Math.random()*1.8,z);scene.add(p)}
+// Hanging mechanical remains
+for(let i=0;i<5;i++){let x=-12+i*6,z=-22-Math.random()*8;let skull=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),bone);skull.position.set(x,5+Math.random()*3,z);skull.castShadow=true;scene.add(skull);let cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,skull.position.y,5),rust);cable.position.set(x,skull.position.y/2,z);scene.add(cable);let eye=new THREE.PointLight(0xd36b45,3,4);eye.position.copy(skull.position);scene.add(eye)}
+// altar beacon
+const beacon=new THREE.Group();beacon.position.set(0,0,-27);scene.add(beacon);
+let altar=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.6,.8,7),darkStone);altar.position.y=.4;beacon.add(altar);
+let flame=new THREE.Mesh(new THREE.ConeGeometry(.48,1.7,7),new THREE.MeshBasicMaterial({color:0xe68a4f,transparent:true,opacity:.7}));flame.position.y=1.65;beacon.add(flame);
+let flameLight=new THREE.PointLight(0xe47a42,18,12);flameLight.position.set(0,2,-27);scene.add(flameLight);
+// ASCII entities / character
+function makeActor(isBoss=false){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.CapsuleGeometry(isBoss?.65:.28,isBoss?1.1:.65,4,7),isBoss?rust:mat(0x252a2d,.85,.2));body.position.y=isBoss?1.25:.75;body.castShadow=true;g.add(body);let head=new THREE.Mesh(new THREE.IcosahedronGeometry(isBoss?.48:.25,1),bone);head.position.y=isBoss?2.25:1.48;head.castShadow=true;g.add(head);let eye=new THREE.Mesh(new THREE.BoxGeometry(isBoss?.45:.25,.07,.08),new THREE.MeshBasicMaterial({color:0xe27a55}));eye.position.set(0,isBoss?2.3:1.52,.22);g.add(eye);for(let s of [-1,1]){let limb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,isBoss?1.3:.8,5),darkStone);limb.position.set(s*(isBoss?.65:.35),isBoss?.85:.55,0);limb.rotation.z=s*.15;g.add(limb)}return g}
+const player=makeActor();scene.add(player);player.position.set(0,0,5);
+let mobs=[];function spawn(x,z,boss=false){let g=makeActor(boss);g.scale.setScalar(boss?1.9:1);g.position.set(x,0,z);scene.add(g);mobs.push({g,hp:boss?30:8,max:boss?30:8,boss,phase:Math.random()*6,hit:0})}
+for(let i=0;i<7;i++)spawn((Math.random()-.5)*24,-8-Math.random()*24);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();attack()}if(e.key==='Shift')dash()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},active=false;const pad=document.querySelector('#joy'),nub=document.querySelector('#nub');
+pad.onpointerdown=e=>{active=true;pad.setPointerCapture(e.pointerId);joyMove(e)};pad.onpointermove=e=>{if(active)joyMove(e)};pad.onpointerup=pad.onpointercancel=()=>{active=false;joy.x=joy.y=0;nub.style.transform='translate(0,0)'};
+function joyMove(e){let r=pad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),k=Math.min(1,l/43);joy.x=dx/(l||1)*k;joy.y=dy/(l||1)*k;nub.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}
+document.querySelector('#hit').onpointerdown=e=>{e.preventDefault();attack()};document.querySelector('#dash').onpointerdown=e=>{e.preventDefault();dash()};
+let hp=100,energy=100,frags=0,attackTime=0,dashTime=0,invul=0,attackRing=null,elapsed=0,last=performance.now();
+function message(s){let el=document.querySelector('#prompt');el.textContent=s;el.style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>el.style.opacity=0,1800)}
+function attack(){if(attackTime>0)return;attackTime=.35;energy=Math.max(0,energy-5);let hit=false;for(let m of mobs){if(m.g.position.distanceTo(player.position)<3.5){m.hp-=m.boss?3:8;m.hit=.18;hit=true;if(m.hp<=0){scene.remove(m.g);frags++;document.querySelector('#frag').textContent=`${frags} / 5`;if(frags===5&&!mobs.some(x=>x.boss)){spawn(player.position.x+5,player.position.z-5,true);message('THE WARDEN HAS AWAKENED')}}}}mobs=mobs.filter(m=>m.hp>0);if(hit)message('SIGNAL FRAGMENT RECOVERED')}
+function dash(){if(energy<20||dashTime>0)return;energy-=20;dashTime=.22;invul=.35}
+let camTarget=new THREE.Vector3();
+function update(dt){elapsed+=dt;let mx=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x,my=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y;let len=Math.hypot(mx,my);if(len>1){mx/=len;my/=len}let sp=dashTime>0?15:5.1;player.position.x+=mx*sp*dt;player.position.z+=my*sp*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-24,24);player.position.z=THREE.MathUtils.clamp(player.position.z,-37,19);if(len>.1)player.rotation.y=Math.atan2(mx,my);
+if(dashTime>0)dashTime-=dt;if(attackTime>0)attackTime-=dt;if(invul>0)invul-=dt;energy=Math.min(100,energy+7*dt);
+for(let m of mobs){let dx=player.position.x-m.g.position.x,dz=player.position.z-m.g.position.z,d=Math.hypot(dx,dz)||1;if(d<17){m.g.position.x+=dx/d*(m.boss?1.35:1.05)*dt;m.g.position.z+=dz/d*(m.boss?1.35:1.05)*dt;m.g.rotation.y=Math.atan2(dx,dz)}m.g.position.y=Math.sin(elapsed*2+m.phase)*.07;if(d<1.5&&invul<=0){hp-=12*dt;invul=.1}}
+player.position.y=Math.sin(elapsed*3)*.025;
+camTarget.set(player.position.x+0,7.5,player.position.z+11.5);camera.position.lerp(camTarget,.07);camera.lookAt(player.position.x,0,player.position.z-3.5);
+flame.scale.y=1+Math.sin(elapsed*8)*.16;flameLight.intensity=16+Math.sin(elapsed*9)*4;ember.intensity=38+Math.sin(elapsed*2)*8;
+document.querySelector('#hp').style.width=hp+'%';document.querySelector('#hpv').textContent=Math.ceil(hp);document.querySelector('#mana').style.width=energy+'%';document.querySelector('#mpv').textContent=Math.floor(energy);
+if(hp<=0){hp=100;player.position.set(0,0,5);message('CONNECTION LOST — REBOOT')}
+}
+const mini=document.querySelector('#mini'),mc=mini.getContext('2d');
+function drawMini(){mc.fillStyle='#080c0b';mc.fillRect(0,0,176,176);mc.strokeStyle='#5c7165';mc.strokeRect(1,1,174,174);mc.fillStyle='#b7a58b';mc.fillRect(72,10,32,6);mc.fillStyle='#d27b59';mc.fillRect(85+(player.position.x/50)*80,85+(player.position.z/50)*80,5,5);for(let m of mobs){mc.fillStyle=m.boss?'#f34b3d':'#a8a18b';mc.fillRect(85+(m.g.position.x/50)*80,85+(m.g.position.z/50)*80,4,4)}}
+function asciiRender(){const w=innerWidth,h=innerHeight;const step=innerWidth<700?7:6;let sw=Math.ceil(w/step),sh=Math.ceil(h/step);ctx.fillStyle='#050708';ctx.fillRect(0,0,w,h);ctx.drawImage(glCanvas,0,0,sw,sh);let im=ctx.getImageData(0,0,sw,sh),d=im.data;ctx.fillStyle='#050708';ctx.fillRect(0,0,w,h);const chars=' .,:;+=xX$#@';for(let y=0;y<sh;y++){for(let x=0;x<sw;x++){let i=(y*sw+x)*4,r=d[i],g=d[i+1],b=d[i+2],lum=(r*.3+g*.55+b*.15)/255;if(lum<.075)continue;let idx=Math.min(chars.length-1,Math.floor(lum*(chars.length-1)));let ch=chars[idx];let warm=r>g*1.25&&r>b*1.15;ctx.globalAlpha=.35+lum*.68;ctx.fillStyle=warm?(lum>.55?'#e0a17b':'#9b5147'):(lum>.65?'#c2c9bb':'#697b73');ctx.font=`${step+1}px monospace`;ctx.fillText(ch,x*step,y*step)}}
+ctx.globalAlpha=1;
+}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();out.width=innerWidth;out.height=innerHeight}
+addEventListener('resize',resize);
+function loop(now){let dt=Math.min(.04,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera);asciiRender();drawMini();requestAnimationFrame(loop)}
+document.querySelector('#loading').style.display='none';message('DUNGEON ENTRANCE — SIGNAL FOUND');requestAnimationFrame(loop);
+</script>
+</body></html>
