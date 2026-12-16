@@ -1,4 +1,3 @@
-window.addEventListener("error",e=>{const m=document.getElementById("saveInfo");if(m)m.textContent="ERRO AO INICIAR: "+(e.message||"falha no jogo");});
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
@@ -19,7 +18,7 @@ function buildWorld(){rocks=[];pillars=[];trees=[];glyphs=[];
 }
 function spawn(x,z,big=false){enemies.push({x,z,hp:big?28:7,big,phase:rand(0,6),hit:0})}
 function resetWorld(){player.x=0;player.z=5;player.hp=100;player.energy=100;kills=0;bossSpawned=false;enemies=[];particles=[];for(let i=0;i<8;i++)spawn(rand(-13,13),rand(-25,-7));updateHUD();saveGame()}
-function project(x,y,z){let dx=x-camera.x,dz=z-camera.z,depth=dz+15,scale=Math.min(W,H)*1.12/(depth+7);return{x:W/2+dx*scale*.86,y:H*.55+(y-1.8)*scale+dz*scale*.30,scale}}
+function project(x,y,z){let dx=x-camera.x,dz=z-camera.z,depth=Math.max(0,-dz),scale=Math.min(W,H)*1.12/(depth+7);return{x:W/2+dx*scale*.86,y:H*.55+(y-1.8)*scale+dz*scale*.30,scale}}
 function line(p,q,color,width=1){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
 function polygon(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
 function drawBox(x,z,w,d,h){let p=[project(x-w/2,0,z-d/2),project(x+w/2,0,z-d/2),project(x+w/2,0,z+d/2),project(x-w/2,0,z+d/2)],t=p.map(q=>({x:q.x,y:q.y-h*q.scale}));polygon([p[0],p[1],t[1],t[0]],"#252c29","#8c655355");polygon([p[1],p[2],t[2],t[1]],"#171e1d","#8c655355");polygon(t,"#44443b","#c4a28b88")}
@@ -66,31 +65,11 @@ function resume(){if(!running)return;paused=false;$("pause").classList.add("hidd
 addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(e.code==="Space"){e.preventDefault();attack()}if(e.key==="Shift")dash();if(e.key==="Escape"){if(paused)resume();else pause()}});addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 const pad=$("joystick"),nub=$("joystickNub");pad.onpointerdown=e=>{joyActive=true;pad.setPointerCapture(e.pointerId);moveJoy(e)};pad.onpointermove=e=>{if(joyActive)moveJoy(e)};pad.onpointerup=pad.onpointercancel=()=>{joyActive=false;joy.x=joy.y=0;nub.style.transform="translate(0,0)"};
 function moveJoy(e){const r=pad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),v=Math.min(1,l/42);joy.x=dx/(l||1)*v;joy.y=dy/(l||1)*v;nub.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}
-
-// Bind menu actions through delegation so taps work even if individual controls are recreated.
-document.addEventListener("click",e=>{
- const button=e.target.closest("button"); if(!button)return;
- switch(button.id){
-  case "newGame": start(false); break;
-  case "continueGame": start(true); break;
-  case "openSettings": $("settings").classList.remove("hidden"); break;
-  case "backSettings": $("settings").classList.add("hidden"); break;
-  case "resume": resume(); break;
-  case "saveQuit":
-   saveGame();running=false;paused=false;
-   $("pause").classList.add("hidden");$("hud").classList.add("hidden");
-   $("mobileControls").classList.add("hidden");$("menu").classList.remove("hidden");
-   $("saveInfo").textContent="PROGRESSO SALVO LOCALMENTE";break;
-  case "pauseButton": pause(); break;
- }
-},true);
-$("attackButton").addEventListener("pointerdown",e=>{e.preventDefault();attack()});
-$("dashButton").addEventListener("pointerdown",e=>{e.preventDefault();dash()});
-$("quality").addEventListener("change",e=>quality=e.target.value);
-$("asciiToggle").addEventListener("change",e=>asciiOn=e.target.checked);
-$("scanToggle").addEventListener("change",e=>document.querySelector(".scanlines").style.display=e.target.checked?"block":"none");
-let hasSave=false;try{hasSave=!!localStorage.getItem("null-sector-save")}catch(e){}
-$("saveInfo").textContent=hasSave?"PROGRESSO LOCAL ENCONTRADO":"NENHUM PROGRESSO SALVO";
-$("continueGame").disabled=!hasSave;if(!hasSave)$("continueGame").style.opacity=".4";
+$("attackButton").onpointerdown=e=>{e.preventDefault();attack()};$("dashButton").onpointerdown=e=>{e.preventDefault();dash()};$("pauseButton").onclick=pause;
+$("newGame").onclick=()=>start(false);$("continueGame").onclick=()=>start(true);$("resume").onclick=resume;$("saveQuit").onclick=()=>{saveGame();running=false;paused=false;$("pause").classList.add("hidden");$("hud").classList.add("hidden");$("mobileControls").classList.add("hidden");$("menu").classList.remove("hidden");$("saveInfo").textContent="PROGRESSO SALVO LOCALMENTE"};
+$("openSettings").onclick=()=>$("settings").classList.remove("hidden");$("backSettings").onclick=()=>$("settings").classList.add("hidden");
+$("quality").onchange=e=>quality=e.target.value;$("asciiToggle").onchange=e=>asciiOn=e.target.checked;$("scanToggle").onchange=e=>document.querySelector(".scanlines").style.display=e.target.checked?"block":"none";
+$("saveInfo").textContent=localStorage.getItem("null-sector-save")?"PROGRESSO LOCAL ENCONTRADO":"NENHUM PROGRESSO SALVO";
+$("continueGame").disabled=!localStorage.getItem("null-sector-save");if($("continueGame").disabled)$("continueGame").style.opacity=".4";
 buildWorld();renderWorld();renderASCII();
 })();
