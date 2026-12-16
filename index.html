@@ -20,9 +20,9 @@
       <p class="eyebrow">A DIGITAL RUIN EXPLORATION GAME</p>
       <h1>NULL<span>//</span>SECTOR</h1>
       <p class="intro">A cidade esqueceu seus deuses.<br>O sinal ainda está vivo.</p>
-      <button id="newGame" class="primary">INICIAR EXPLORAÇÃO</button>
-      <button id="continueGame" class="menu-button">CONTINUAR</button>
-      <button id="openSettings" class="menu-button">CONFIGURAÇÕES</button>
+      <button type="button" id="newGame" class="primary">INICIAR EXPLORAÇÃO</button>
+      <button type="button" id="continueGame" class="menu-button">CONTINUAR</button>
+      <button type="button" id="openSettings" class="menu-button">CONFIGURAÇÕES</button>
       <p id="saveInfo" class="small-note">NENHUM PROGRESSO SALVO</p>
     </div>
   </section>
@@ -35,15 +35,15 @@
       </label>
       <label class="toggle-row"><span>EFEITO ASCII</span><input id="asciiToggle" type="checkbox" checked></label>
       <label class="toggle-row"><span>LINHAS DE SCAN</span><input id="scanToggle" type="checkbox" checked></label>
-      <button id="backSettings" class="primary">VOLTAR</button>
+      <button type="button" id="backSettings" class="primary">VOLTAR</button>
     </div>
   </section>
 
   <section id="pause" class="overlay hidden">
     <div class="menu-panel">
       <p class="eyebrow">SESSION INTERRUPTED</p><h2>PAUSADO</h2>
-      <button id="resume" class="primary">CONTINUAR</button>
-      <button id="saveQuit" class="menu-button">SALVAR E SAIR</button>
+      <button type="button" id="resume" class="primary">CONTINUAR</button>
+      <button type="button" id="saveQuit" class="menu-button">SALVAR E SAIR</button>
     </div>
   </section>
 
@@ -60,9 +60,9 @@
 
   <div id="mobileControls" class="hidden">
     <div id="joystick"><div id="joystickNub"></div></div>
-    <button id="attackButton" class="touch-button">ATK</button>
-    <button id="dashButton" class="touch-button dash-button">DASH</button>
-    <button id="pauseButton" class="touch-pause">Ⅱ</button>
+    <button type="button" id="attackButton" class="touch-button">ATK</button>
+    <button type="button" id="dashButton" class="touch-button dash-button">DASH</button>
+    <button type="button" id="pauseButton" class="touch-pause">Ⅱ</button>
   </div>
   <script src="js/game.js"></script>
 </body>
